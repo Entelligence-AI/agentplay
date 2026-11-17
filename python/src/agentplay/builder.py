@@ -687,6 +687,10 @@ def classify(
         return "edit", [_abs(p)] if p else [], "edit", None
     if tool in SEARCH_TOOLS:
         p = inp.get("path") or ""
+        if tool == "ListDir":
+            # Parsers name the listed directory differently: Gemini keeps `dir_path`,
+            # Antigravity maps its `DirectoryPath` to `file_path`.
+            p = p or inp.get("dir_path") or inp.get("file_path") or ""
         return "search", [_abs(p)] if p else [], "hit", None
     if tool in SHELL_TOOLS:
         cmd = inp.get("command") or inp.get("cmd") or ""

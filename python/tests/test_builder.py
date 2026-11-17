@@ -749,6 +749,8 @@ def test_canonical_search_and_read_names_get_the_map_kind_metrics_counts():
     ("tool", "inp", "expected"),
     [
         ("ListDir", {"path": "src"}, ("search", ["/repo/src"], "hit")),
+        ("ListDir", {"dir_path": "src"}, ("search", ["/repo/src"], "hit")),
+        ("ListDir", {"file_path": "src"}, ("search", ["/repo/src"], "hit")),
         ("Search", {"query": "where is auth"}, ("search", [], "hit")),
         ("NotebookRead", {"notebook_path": "nb.ipynb"}, ("read", ["/repo/nb.ipynb"], "read")),
     ],
