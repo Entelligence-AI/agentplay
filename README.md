@@ -147,7 +147,7 @@ Every view is a URL, so a link to a moment in a session reopens it for anyone wh
 
 "Main lane only" means the session's own tool calls are all there, but subagent work is not split out into separate lanes on the map.
 
-Run `agentplay agents` to see which of these were found on your machine. Every location can be overridden (see [Configuration](#configuration)). A parser for another agent is the most useful contribution you can make; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Run `agentplay agents` to see which of these were found on your machine. Every location can be overridden (see [Configuration](#configuration)), except the Cursor IDE's `state.vscdb`, which is always read from its default place. A parser for another agent is the most useful contribution you can make; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Privacy
 
@@ -217,7 +217,7 @@ It reads only the local index, so it needs no map files and makes no network cal
 | `--agents claude-code,codex` | build, view, list, stats | limit to these agents |
 | `--rebuild` | build, view | rebuild even unchanged sessions |
 | `--path-mode dirs_only` | build, view | see [Privacy](#privacy) |
-| `--limit N` | build, view, list | newest N sessions (for list: after `--sort`) |
+| `--limit N` | build, view, list | newest N sessions (for list: after `--sort`; list shows 30 without it) |
 | `--sort cost` | list | order before `--limit`: `recent` (default), `cost`, `duration`, `calls`, `errors` |
 | `--no-titles` | build, view | don't keep local titles, and clear any already stored |
 | `--port 7317`, `--no-open`, `--no-build` | view | server options |
@@ -290,7 +290,7 @@ All configuration is through environment variables. The examples in this README 
 | `AGENTPLAY_HOME` | `~/.agentplay` | where maps, the index and caches live |
 | `AGENTPLAY_CLAUDE_HOMES` | `~/.claude` | comma-separated Claude Code homes. Useful on WSL: `~/.claude,/mnt/c/Users/you/.claude` |
 | `AGENTPLAY_CODEX_HOMES` | `~/.codex` | Codex homes |
-| `AGENTPLAY_CURSOR_HOMES` | `~/.cursor` | Cursor homes |
+| `AGENTPLAY_CURSOR_HOMES` | `~/.cursor` | Cursor homes (CLI and agent stores; the IDE's `state.vscdb` is always read from `Cursor/User/globalStorage` in the OS's application-data folder) |
 | `AGENTPLAY_COPILOT_HOMES` | `$COPILOT_HOME` or `~/.copilot` | Copilot CLI homes |
 | `AGENTPLAY_COPILOT_VSCODE_HOMES` | VS Code `User` dirs | Copilot in VS Code |
 | `AGENTPLAY_OPENCODE_HOMES` | `$XDG_DATA_HOME/opencode` | OpenCode data dirs |
@@ -298,7 +298,7 @@ All configuration is through environment variables. The examples in this README 
 | `AGENTPLAY_GEMINI_HOMES` | `~/.gemini` | Gemini CLI homes |
 | `AGENTPLAY_ANTIGRAVITY_HOMES` | `~/.gemini/antigravity-cli` | Antigravity CLI homes |
 | `AGENTPLAY_COMMANDCODE_HOMES` | `~/.commandcode` | Command Code homes |
-| `AGENTPLAY_GOOSE_HOMES` | `$XDG_DATA_HOME/goose` (Windows `%APPDATA%\Block\goose\data`) | Goose data dirs (each holds `sessions/sessions.db`) |
+| `AGENTPLAY_GOOSE_HOMES` | `$GOOSE_PATH_ROOT/data` when that is set, else `$XDG_DATA_HOME/goose` (Windows `%APPDATA%\Block\goose\data`) | Goose data dirs (each holds `sessions/sessions.db`) |
 | `AGENTPLAY_HMAC_KEY` | unset | key for `--path-mode hashed` |
 | `DO_NOT_TRACK`, `AGENTPLAY_NO_NETWORK` | unset | set either to turn off the email signup and its one network call |
 | `AGENTPLAY_SIGNUP_URL` | built in | where the signup sends an email (for testing; see [docs/signup-endpoint.md](docs/signup-endpoint.md)) |
