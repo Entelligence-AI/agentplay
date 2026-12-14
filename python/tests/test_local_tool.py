@@ -727,6 +727,25 @@ def test_built_maps_validate_against_published_schema(env):
     jsonschema.validate(doc, schema)
 
 
+def test_readme_retry_walkthrough(env):
+    root = Path(__file__).resolve().parents[2]
+    if not (root / "schema").is_dir():
+        pytest.skip("docs/ and schema/ are only in a repo checkout")
+    example = root / "docs" / "examples" / "retry-loop.json"
+    assert cli.main(["import", str(example)]) == 0
+    (doc,) = Store(env["sm"]).docs()
+    attempts = [e for e in doc["events"] if e["kind"] == "exec"]
+    assert all(e["verb"] == "pnpm vitest" for e in attempts)
+    assert [(e["t"], e["err"], e.get("exitCode"), e.get("retryOf")) for e in attempts] == [
+        (3000, True, 1, None),
+        (9000, True, 1, 1),
+        (27000, False, None, 2),
+    ]
+    (edit,) = (e for e in doc["events"] if e["kind"] == "edit")
+    assert edit["t"] == 21000
+    assert doc["files"][edit["targets"][0]["file"]]["path"] == "total.ts"
+
+
 def test_cli_import_roundtrip(env, capsys, monkeypatch, tmp_path):
     _write_claude_session(env["home"], "55555555-0000-0000-0000-000000000005", env["repo"])
     monkeypatch.chdir(tmp_path)
