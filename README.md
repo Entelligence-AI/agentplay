@@ -30,6 +30,7 @@ If agentplay shows you something about your agent you didn't know, a ⭐ helps o
 - [Why this exists](#why-this-exists)
 - [Install](#install)
 - [Using the viewer](#using-the-viewer)
+- [Replay a Claude Code session and spot a retry loop](#replay-a-claude-code-session-and-spot-a-retry-loop)
 - [Supported agents](#supported-agents)
 - [Privacy](#privacy)
 - [Command reference](#command-reference)
@@ -128,6 +129,21 @@ In the viewer:
 - **Errors:** the Errors tab lists every error in the session, grouped by class and ranked by the longest run of the same failing command. Click a row to seek the replay to it. The error, PR and subagent badges on the session header narrow the timeline the same way.
 
 Every view is a URL, so a link to a moment in a session reopens it for anyone who runs the viewer on the same data.
+
+## Replay a Claude Code session and spot a retry loop
+
+With [uv](https://docs.astral.sh/uv/) installed, run `uvx agentplay@latest` on the machine where you used Claude Code. Pick a session in the local viewer. agentplay reads the JSONL logs under `~/.claude/projects/`. The same viewer can replay Codex CLI rollouts under `~/.codex/sessions/`.
+
+To try a short example, download the [synthetic session map](docs/examples/retry-loop.json), choose **Open map file** in the viewer and select the JSON file. Click **Jump to start** and open the **Event** tab.
+
+| Press | What to look for in the example |
+| --- | --- |
+| `X` | At 3 seconds, `pnpm vitest` exits with code 1. |
+| `R` | At 9 seconds, attempt 2 fails again. There was no file edit between attempts. |
+| `E` | At 21 seconds, the agent edits `total.ts`. |
+| `R` | At 27 seconds, attempt 3 finishes without a recorded error. |
+
+In your own sessions, compare the file edits between attempts. A retry after an edit gives you a change to investigate. Check the original test output locally to confirm what passed.
 
 ## Supported agents
 

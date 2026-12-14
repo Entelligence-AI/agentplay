@@ -1,0 +1,205 @@
+{
+  "agents": [
+    {
+      "calls": 5,
+      "cost": 0.0,
+      "end": 27000,
+      "id": "main",
+      "kind": "main",
+      "outcome": "unresolved_errors",
+      "parent": null,
+      "requests": 0,
+      "start": 0,
+      "tokens": 0
+    }
+  ],
+  "events": [
+    {
+      "agent": "main",
+      "chars": 53,
+      "err": false,
+      "images": 0,
+      "kind": "user",
+      "seq": 0,
+      "t": 0,
+      "task": 1,
+      "urls": 0
+    },
+    {
+      "agent": "main",
+      "cat": "shell",
+      "dur": 3000,
+      "err": true,
+      "errClass": "exit_code",
+      "exitCode": 1,
+      "kind": "exec",
+      "outBytes": 52,
+      "seq": 1,
+      "t": 3000,
+      "task": 1,
+      "tool": "Bash",
+      "verb": "pnpm vitest"
+    },
+    {
+      "agent": "main",
+      "attempt": 2,
+      "cat": "shell",
+      "dur": 3000,
+      "err": true,
+      "errClass": "exit_code",
+      "exitCode": 1,
+      "kind": "exec",
+      "outBytes": 52,
+      "retryOf": 1,
+      "seq": 2,
+      "t": 9000,
+      "task": 1,
+      "tool": "Bash",
+      "verb": "pnpm vitest"
+    },
+    {
+      "agent": "main",
+      "cat": "file",
+      "dur": 3000,
+      "err": false,
+      "kind": "read",
+      "outBytes": 26,
+      "seq": 3,
+      "t": 15000,
+      "targets": [
+        {
+          "file": 0,
+          "touch": "read"
+        }
+      ],
+      "task": 1,
+      "tool": "Read"
+    },
+    {
+      "agent": "main",
+      "cat": "file",
+      "dur": 3000,
+      "err": false,
+      "kind": "edit",
+      "outBytes": 18,
+      "seq": 4,
+      "t": 21000,
+      "targets": [
+        {
+          "file": 0,
+          "op": "modify",
+          "touch": "edit"
+        }
+      ],
+      "task": 1,
+      "tool": "Edit"
+    },
+    {
+      "agent": "main",
+      "attempt": 3,
+      "cat": "shell",
+      "dur": 3000,
+      "err": false,
+      "kind": "exec",
+      "outBytes": 16,
+      "retryOf": 2,
+      "seq": 5,
+      "t": 27000,
+      "task": 1,
+      "tool": "Bash",
+      "verb": "pnpm vitest"
+    }
+  ],
+  "files": [
+    {
+      "edits": 1,
+      "first": 3,
+      "hits": 0,
+      "id": 0,
+      "op": "modify",
+      "path": "total.ts",
+      "reads": 1,
+      "repo": "r0"
+    }
+  ],
+  "prs": [],
+  "repos": [
+    {
+      "id": "r0",
+      "name": "demo",
+      "remote": "demo"
+    }
+  ],
+  "schema": "agentplay/v1",
+  "session": {
+    "agentTool": "claude-code",
+    "cliVersion": "0.2.6",
+    "durationMs": 27000,
+    "id": "local:claude-code:00000000-0000-4000-8000-000000000001",
+    "models": [],
+    "outcome": "unresolved_errors",
+    "parentSessionId": null,
+    "pathMode": "relative",
+    "role": "root",
+    "startedAt": "2026-12-14T10:00:00Z",
+    "truncated": false
+  },
+  "tasks": [
+    {
+      "calls": 5,
+      "costUsd": 0,
+      "endSeq": 5,
+      "endT": 27000,
+      "firstTurn": 1,
+      "id": "turn:1",
+      "lastTurn": 1,
+      "n": 1,
+      "name": null,
+      "requests": 0,
+      "source": "turns",
+      "startSeq": 0,
+      "startT": 0
+    }
+  ],
+  "totals": {
+    "artifacts": 0,
+    "calls": 5,
+    "commits": 0,
+    "compactions": 0,
+    "costUsd": 0,
+    "delayMs": 0,
+    "delays": 0,
+    "errors": 2,
+    "errorsByClass": {
+      "exit_code": 2
+    },
+    "errorsBySource": {
+      "tool": 2
+    },
+    "filesCreated": 0,
+    "filesDeleted": 0,
+    "filesTouched": 1,
+    "llmLatencyP50": 0,
+    "llmLatencyP95": 0,
+    "maxContext": 0,
+    "modelSwitches": 0,
+    "outputTokens": 0,
+    "prComments": 0,
+    "promptChars": 53,
+    "promptImages": 0,
+    "promptUrls": 0,
+    "prsClosed": 0,
+    "prsCreated": 0,
+    "prsMerged": 0,
+    "requests": 0,
+    "retries": 2,
+    "skillsCreated": 0,
+    "skillsUpdated": 0,
+    "subagents": 0,
+    "tasks": 1,
+    "ticketsCreated": 0,
+    "ticketsUpdated": 0,
+    "tokens": 0,
+    "userTurns": 1
+  }
+}
