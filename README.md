@@ -31,6 +31,7 @@ If agentplay shows you something about your agent you didn't know, a ⭐ helps o
 - [Install](#install)
 - [Using the viewer](#using-the-viewer)
 - [Replay a Claude Code session and spot a retry loop](#replay-a-claude-code-session-and-spot-a-retry-loop)
+- [Replay a Codex CLI rollout from JSONL](#replay-a-codex-cli-rollout-from-jsonl)
 - [Supported agents](#supported-agents)
 - [Privacy](#privacy)
 - [Command reference](#command-reference)
@@ -144,6 +145,33 @@ To try a short example, download the [synthetic session map](docs/examples/retry
 | `R` | At 27 seconds, attempt 3 finishes without a recorded error. |
 
 In your own sessions, compare the file edits between attempts. A retry after an edit gives you a change to investigate. Check the original test output locally to confirm what passed.
+
+## Replay a Codex CLI rollout from JSONL
+
+Run `uvx agentplay@latest view --agents codex` on the machine where you used Codex. Wait for the scan, then select a session. This reads rollouts under `~/.codex/sessions/`. The viewer can still show maps you built earlier.
+
+To try **one file** in a fresh viewer, download and unzip the [synthetic Codex example](https://www.entelligence.ai/downloads/codex-replay.zip). Open a Bash terminal in the folder containing `rollout-A.jsonl` and run this with [uv](https://docs.astral.sh/uv/) installed.
+
+```bash
+(
+  set -eu
+  test -f rollout-A.jsonl
+  demo=$(mktemp -d /tmp/agentplay-demo.XXXXXXXX)
+  echo "Example folder is $demo"
+  mkdir "$demo/sessions"
+  ln -s "$PWD/rollout-A.jsonl" "$demo/sessions/rollout-A.jsonl"
+  AGENTPLAY_CODEX_HOMES="$demo" AGENTPLAY_HOME="$demo/maps" AGENTPLAY_NO_NETWORK=1 \
+    uvx agentplay@0.2.6 view --agents codex --no-open --port 0
+)
+```
+
+Open the local URL printed in the terminal and select the session. The map shows a failed `pnpm vitest` call and a retry. Use **Open map file** to compare `map-B.json`. Both maps show the same retry. Did the failing test actually run again?
+
+Compare the two `function_call` records in each JSONL file. In A, both commands target `total.test.ts`. In B, the second command runs `tax.test.ts`. Its success tells you nothing about the original failure. Match each call to its `function_call_output` by `call_id` to check the result.
+
+Press Ctrl+C to stop the viewer. You can then remove the printed example folder.
+
+`AGENTPLAY_CODEX_HOMES` points to the **parent** of `sessions`. `AGENTPLAY_HOME` gives this example its own map store. In 0.2.6, `view` does not accept a JSONL filename. **Open map file** takes a built map such as `map-A.json`. Keep raw rollouts private.
 
 ## Supported agents
 
