@@ -10,7 +10,7 @@ With [uv](https://docs.astral.sh/uv/) installed, run this on the machine where y
 uvx agentplay@latest
 ```
 
-Wait for the scan to finish, then pick a session in the local viewer. Press `X` to jump to the next error, `E` for the next edit or `R` for the next retry. Press Ctrl+C in the terminal to stop the viewer.
+Wait for the scan to finish, then pick a session in the local viewer. Click **Jump to start** to replay it from the beginning. Press `X` to jump to the next error, `E` for the next edit or `R` for the next retry. Press Ctrl+C in the terminal to stop the viewer.
 
 For a worked example, [follow a Claude Code retry loop](https://github.com/Entelligence-AI/agentplay#replay-a-claude-code-session-and-spot-a-retry-loop) or [replay a single Codex JSONL file](https://github.com/Entelligence-AI/agentplay#replay-a-codex-cli-rollout-from-jsonl). Both use synthetic data.
 
