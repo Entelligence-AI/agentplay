@@ -144,10 +144,11 @@ export interface Headline {
   sessions: number;
   /** USD over sessions that report cost */
   spend: number;
-  /** sessions with no cost data (Cursor), left out of every spend figure */
+  /** sessions with no cost data, left out of every spend figure */
   noCost: number;
   pr: PrRate;
   prsOpened: number;
+  pricedPrs: number;
   prsMerged: number;
   costPerPr: number | null;
 }
@@ -164,6 +165,7 @@ export function headline(rows: InsightsSession[]): Headline {
     noCost: rows.length - priced.length,
     pr: prRate(rows),
     prsOpened,
+    pricedPrs,
     prsMerged,
     costPerPr: pricedPrs ? spend / pricedPrs : null,
   };

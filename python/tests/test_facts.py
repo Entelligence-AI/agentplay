@@ -177,3 +177,36 @@ def test_stats_refuses_a_rebinding_host(stats_server):
     httpd, _ = stats_server
     status, _ = _get(httpd, "/api/stats", {"Host": "evil.example:80"})
     assert status == 403
+
+
+@pytest.mark.parametrize("event, priced", [
+    (_llm(0, 0.000003), True),  # a priced request rounded away in the session total
+    (_llm(0, 0.0), True),  # reported usage with a zero estimate
+    (_ev(0, "llm", cost=0, out=0), False),  # placeholder zeros without usage
+    (_ev(0, "llm", out=50), False),  # tokens without a rate
+])
+def test_price_evidence_when_the_session_total_rounds_to_zero(event, priced):
+    summary = facts.compute(_doc([event], totals={"costUsd": 0.0}))
+    assert summary["costUsd"] == 0.0
+    assert summary["hasCost"] is priced
+
+
+def test_stats_and_saved_index_refresh_rounded_costs(tmp_path):
+    doc = _doc([_llm(0, 0.000003)], totals={"costUsd": 0.0, "prsCreated": 1})
+    st = _seed(tmp_path, [doc], with_facts=True)
+    row = st.index["s1"]
+    row["factsVersion"] = 6
+    row["facts"]["hasCost"] = False
+    st.save_index()
+    httpd = serve(0, store=st)
+    threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    try:
+        status, body = _get(httpd, "/api/stats")
+        assert status == 200
+        assert body["sessions"][0]["facts"]["hasCost"] is True
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    assert pipeline._sync_facts(st, "s1") is True
+    assert st.index["s1"]["facts"]["hasCost"] is True
+    assert st.index["s1"]["factsVersion"] == facts.FACTS_VERSION

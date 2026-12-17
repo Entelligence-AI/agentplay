@@ -18,7 +18,7 @@ from typing import Any
 
 from .builder import _NON_CALL_KINDS, _error_source, estimate_cost_usd
 
-FACTS_VERSION = 6
+FACTS_VERSION = 7
 # Files kept per session in `files`, busiest first; the rest fold into `filesRest`.
 # A huge session would otherwise add hundreds of KB to its index row and to /api/stats.
 MAX_FACT_FILES = 300
@@ -241,8 +241,16 @@ def compute(doc: dict[str, Any]) -> dict[str, Any]:
         "prsCreated": int(t.get("prsCreated") or 0),
         "prsMerged": int(t.get("prsMerged") or 0),
         "costUsd": float(t.get("costUsd") or 0.0),
-        # Cursor writes requests with no usable cost; a zero total means "unknown", not "free".
-        "hasCost": float(t.get("costUsd") or 0.0) > 0,
+        # Request estimates retain six decimals, but the session total only keeps four.
+        # A zero estimate needs usage evidence: some parsers emit all-zero placeholders.
+        "hasCost": float(t.get("costUsd") or 0.0) > 0 or any(
+            e.get("cost") is not None and (
+                e["cost"] > 0 or (
+                    e["cost"] == 0 and any((e.get(k) or 0) > 0 for k in ("in", "cw", "cr", "out"))
+                )
+            )
+            for e in llm
+        ),
         "tokens": {
             "in": sum(int(e.get("in") or 0) for e in llm),
             "cw": sum(int(e.get("cw") or 0) for e in llm),

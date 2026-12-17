@@ -133,14 +133,14 @@ export function KpiTiles({ rows }: { rows: InsightsSession[] }) {
       <Tile
         label="Spend"
         term="spend"
-        value={fmtUsd(h.spend)}
-        foot={h.noCost ? `${h.noCost} Cursor ${h.noCost === 1 ? 'session' : 'sessions'} without cost data left out` : 'at list API prices'}
+        value={h.noCost === h.sessions ? '–' : fmtUsd(h.spend)}
+        foot={h.noCost ? `${h.noCost} ${h.noCost === 1 ? 'session' : 'sessions'} without cost data left out` : 'at list API prices'}
       />
       <Tile
         label="Cost per PR"
         term="costPerPr"
         value={h.costPerPr == null ? '–' : fmtUsd(h.costPerPr)}
-        foot={`spend ÷ ${h.prsOpened} ${h.prsOpened === 1 ? 'PR' : 'PRs'} opened`}
+        foot={h.pricedPrs ? `spend ÷ ${h.pricedPrs} ${h.pricedPrs === 1 ? 'PR' : 'PRs'} from priced sessions` : 'No PRs from priced sessions'}
       />
       <Tile
         label="PR rate"
@@ -251,7 +251,7 @@ export function SpendPanel({ rows }: { rows: InsightsSession[] }) {
     <Panel
       title="Spend"
       term="spend"
-      question={`Where does the money go? ${fmtUsd(h.spend)} in this window${weekly ? ', by week' : ', by day'}.`}
+      question={h.noCost === h.sessions ? 'Where does the money go?' : `Where does the money go? ${fmtUsd(h.spend)} in this window${weekly ? ', by week' : ', by day'}.`}
       className="flex-[7_1_520px]"
       action={
         <ToggleGroup
@@ -301,7 +301,7 @@ export function SpendPanel({ rows }: { rows: InsightsSession[] }) {
             <Legend items={series.map((s) => ({ label: `${s.key} · ${fmtUsd(s.total)}`, color: colorOf(s.key) }))} />
             {h.noCost ? (
               <span className="ds-text-body-xs-medium text-ds-text-subtle">
-                {h.noCost} Cursor {h.noCost === 1 ? 'session has' : 'sessions have'} no cost data and {h.noCost === 1 ? 'is' : 'are'} left out.
+                {h.noCost} {h.noCost === 1 ? 'session has' : 'sessions have'} no cost data and {h.noCost === 1 ? 'is' : 'are'} left out.
               </span>
             ) : null}
           </div>
