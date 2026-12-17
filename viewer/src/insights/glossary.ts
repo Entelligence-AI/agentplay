@@ -34,16 +34,16 @@ export const GLOSSARY = {
     title: 'Spend',
     paras: [
       'What the model requests in these sessions would cost at list API prices, worked out from their token counts.',
-      'It is an estimate, not your bill. Cursor records no tokens or cost, so its sessions are left out of every spend figure.',
+      'These estimates exclude sessions without cost data. Check your provider invoice for actual charges.',
     ],
   },
   costPerPr: {
     title: 'Cost per PR',
     paras: [
-      'Total spend divided by the number of PRs opened.',
+      'Divide estimated spend by the number of PRs opened in sessions with cost data.',
       'Spend on sessions that opened no PR is charged to the ones that did, so this falls when fewer sessions are wasted, not only when sessions get cheaper.',
     ],
-    formula: 'spend ÷ PRs opened',
+    formula: 'spend ÷ PRs from priced sessions',
   },
   prRate: {
     title: 'PR rate',

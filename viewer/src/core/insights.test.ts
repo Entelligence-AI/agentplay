@@ -73,6 +73,7 @@ describe('PR rate', () => {
     expect(h.noCost).toBe(1);
     expect(h.costPerPr).toBe(2); // $4 over the 2 PRs from priced sessions
     expect(h.prsOpened).toBe(3);
+    expect(h.pricedPrs).toBe(2);
     expect(h.prsMerged).toBe(1);
   });
 });
