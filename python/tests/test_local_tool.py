@@ -663,6 +663,27 @@ def test_server_hides_zero_call_sessions(env):
         httpd.server_close()
 
 
+def test_install_guide_checks_current_build_with_a_saved_map(env, capsys, monkeypatch):
+    path = Path(__file__).resolve().parents[2] / "install.md"
+    if not path.exists() and not (path.parent / "schema").exists():
+        pytest.skip("install.md is only in a repo checkout")
+    guide = path.read_text(encoding="utf-8")
+    assert "`agentplay build --json`" in guide
+    assert "built + unchanged" in guide and "by_agent" in guide
+    _write_claude_session(env["home"], "33333333-0000-0000-0000-000000000003", env["repo"])
+
+    def scan():
+        assert cli.main(["build", "--json", "--agents", "claude-code"]) == 0
+        report = json.loads(capsys.readouterr().out)
+        return report["built"], report["unchanged"], report["by_agent"]
+
+    assert scan() == (1, 0, {"claude-code": 1})
+    assert scan() == (0, 1, {"claude-code": 1})
+    monkeypatch.setenv("AGENTPLAY_CLAUDE_HOMES", str(env["repo"]))
+    assert scan() == (0, 0, {})
+    assert len(Store(env["sm"]).index) == 1
+
+
 def test_cli_build_json_and_export(env, capsys, monkeypatch):
     _write_claude_session(env["home"], "33333333-0000-0000-0000-000000000003", env["repo"])
     assert cli.main(["build", "--json"]) == 0
