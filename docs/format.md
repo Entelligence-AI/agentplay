@@ -177,7 +177,7 @@ Every event has these fields:
 | `commit` | `repo`, `sha`, `files`, `ins`, `del` |
 | `pr_merge`, `pr_close`, `pr_comment` | `repo`, `number`, `url?` |
 | `ticket` | `tracker`, `action` (`create` or `update`), `id` |
-| `artifact` | `url`, `title?`, `version?` |
+| `artifact` | `tool`, `bytes?` (size of the published file), `version?` |
 | `skill_write` | `name`, `action` (`create` or `update`) |
 | `model_switch` | `from`, `to` |
 
