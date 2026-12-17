@@ -269,6 +269,19 @@ MODEL_RATES: dict[str, dict[str, float] | None] = {
         "long_context_output_multiplier": 1.5,
     },
     "gemini-1.5-flash": {"input": 0.075, "output": 0.3},
+    # Verified 2026-12-18: https://ai.google.dev/gemini-api/docs/pricing
+    # Gemini 3 Pro was published at $2/$12 and cache read $0.20 for prompts
+    # up to 200K tokens; above that $4/$18 and $0.40: 2x input and cache,
+    # 1.5x output. The page now lists its successor, Gemini 3.1 Pro Preview,
+    # at the same card; sessions recorded under the 3 Pro id still need it.
+    "gemini-3-pro": {
+        "input": 2.0,
+        "output": 12.0,
+        "cache_read": 0.20,
+        "long_context_threshold": 200_000,
+        "long_context_input_multiplier": 2.0,
+        "long_context_output_multiplier": 1.5,
+    },
     # ── Zhipu (Z.ai) ────────────────────────────────────────────────────────
     # GLM-5.2 — $1.40/$4.40 on the official Z.ai API, per
     # https://www.requesty.ai/models/zai/glm-5.2 (mirrors the official rate;
