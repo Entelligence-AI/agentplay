@@ -6,7 +6,7 @@ I want you to set up agentplay on this machine and open it with my sessions mapp
 
 OBJECTIVE: the agentplay viewer is running locally and shows the coding-agent sessions on this machine.
 
-DONE WHEN: `/api/status` on the port the viewer printed (for example `http://127.0.0.1:7317/api/status`) returns JSON with `"available": true` and a `mapCount` above 0, and you have given me the URL.
+DONE WHEN: The current build has `built + unchanged > 0` and `by_agent` includes each requested agent. The viewer reports `"available": true` and `mapCount > 0` at `/api/status`. Give me the URL and note any partial results.
 
 ## TODO
 
@@ -47,7 +47,13 @@ If no agent is marked, or the build finds no sessions, ask me where my sessions 
 
 ## Build the session maps
 
-Run `agentplay build` and summarise its output: how many sessions were found, built, unchanged and skipped. If it found none, go back to the previous step and ask me where my sessions live. Then run `agentplay list --limit 5` and show me the newest sessions.
+Run `agentplay build --json`. Report counts for `found`, `built`, `unchanged`, `skipped` and `failed`, plus the counts in `by_agent`. Keep paths, IDs, titles and raw errors private.
+
+- A repeat scan can succeed with zero new maps. Count both new and unchanged sessions.
+- If both counts are zero or a requested agent is missing from `by_agent`, stop. Check `skip_reasons` locally and ask me to confirm the session folders. An old map can keep the viewer available even when the new folder is empty.
+- Flag skipped or failed sessions as partial results. If I asked for a specific session, verify it locally with `agentplay list --json` before claiming success.
+
+If a retry disagrees with the original log, check for an imported map with the same session ID. In 0.2.6, a build can keep the imported result. Ask before creating a second copy. Set `AGENTPLAY_HOME` to a new empty folder for the build, list and viewer, keep the same input folders and filters, and check the outcome again. Leave the original maps intact. If only the import is available, report that the local outcome is unknown.
 
 ## Start the viewer
 
@@ -57,6 +63,6 @@ Start it in the background, because it keeps running: `agentplay view --no-build
 
 Check `/api/status` on the port the viewer printed, for example `http://127.0.0.1:7317/api/status` (with `curl -s` on macOS and Linux, `curl.exe -s` or `Invoke-RestMethod` on Windows). It should return `"available": true` with a `mapCount` above 0.
 
-Then tell me the URL, how to stop the server, and that later runs of `agentplay` rebuild only the sessions that changed.
+Then tell me the URL, how to stop the server and how to reuse the same launcher and folder settings.
 
 EXECUTE NOW: complete the TODO list above until the DONE WHEN condition holds.
