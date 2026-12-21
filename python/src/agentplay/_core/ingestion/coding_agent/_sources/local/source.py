@@ -1914,6 +1914,11 @@ class LocalSource:
         if "subagents" in relative_parts:
             self._record_discovery("claude-code", "subagent_component")
             return None
+        if len(relative_parts) > 2:
+            # A session is `<slug>/<session>.jsonl`. A `.jsonl` deeper in a project
+            # folder (a plugin's own log) is not one, so it is neither read nor a skip.
+            logger.debug("not a session transcript: %s", jsonl_file)
+            return None
 
         try:
             head = _read_head(jsonl_file, stop_when=_agent_detected)
