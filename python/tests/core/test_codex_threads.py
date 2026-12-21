@@ -165,6 +165,45 @@ def test_a_forked_subagent_drops_the_copied_parent_history():
     assert root.attributes["harness.agent_path"] == "/root/fix_parser"
 
 
+def _forked_by_user(copied=True):
+    # A fork the user made: the parent's rollout is copied in with no start
+    # ordinal. Codex ids are UUIDv7, so the copied turn is older than the fork.
+    fork = "01a0a029-0000-7000-8000-0000000000c1"
+    old_turn = "01a0a028-0000-7000-8000-0000000000d1"
+    new_turn = "01a0a029-0000-7000-8000-0000000000d2"
+    head = _meta(fork)
+    head["payload"]["forked_from_id"] = PARENT
+    history = [
+        _meta(PARENT),
+        _line("event_msg", {"type": "task_started", "turn_id": old_turn}),
+        _user("PARENT-PROMPT"),
+        *_call("p1"),
+        _usage(1000, 0, 10, 0, 3),
+        _line("event_msg", {"type": "task_complete", "turn_id": old_turn}, 4),
+    ]
+    own = [
+        _line("event_msg", {"type": "task_started", "turn_id": new_turn}, 10),
+        _user("Fix it", second=10),
+        *_call("f1", second=11),
+        _usage(2000, 0, 20, 1010, 12),
+    ]
+    return [head, *(history if copied else []), *own]
+
+
+def test_a_fork_by_the_user_drops_the_copied_parent_history():
+    spans = _parse(_forked_by_user())
+    assert [t.attributes["input.value"] for t in _turns(spans)] == ["Fix it"]
+    assert len(_tools(spans)) == 1
+    doc = builder.build_map_from_spans(spans, session_id="s", agent_tool="codex")
+    assert doc["totals"]["tokens"] == 2020  # the parent's 1,010 are not billed again
+
+
+def test_a_fork_by_the_user_with_no_copied_history_keeps_every_turn():
+    spans = _parse(_forked_by_user(copied=False))
+    assert [t.attributes["input.value"] for t in _turns(spans)] == ["Fix it"]
+    assert len(_tools(spans)) == 1
+
+
 # ------------------------------------------------------------------ #47
 def test_compactions_and_interrupts_are_recorded_on_the_root():
     spans = _parse(
