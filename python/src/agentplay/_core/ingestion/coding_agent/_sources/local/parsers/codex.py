@@ -372,8 +372,21 @@ def _parse_jsonl(data: bytes) -> list[dict]:
     return records
 
 
+def _uuid7_ms(value: object) -> int | None:
+    """The creation time (ms) a UUIDv7 string carries, or None for any other value."""
+    if not isinstance(value, str):
+        return None
+    digits = value.replace("-", "")
+    if len(digits) != 32 or digits[12] != "7":
+        return None
+    try:
+        return int(digits[:12], 16)
+    except ValueError:
+        return None
+
+
 def _own_records(lines: list[dict], data: bytes) -> list[dict]:
-    """Drop the parent history a forked subagent rollout starts with.
+    """Drop the parent history a forked rollout starts with.
 
     A subagent spawned with `fork_turns` copies the parent's conversation into
     its own rollout, all stamped with the fork time, and records where its own
@@ -389,10 +402,24 @@ def _own_records(lines: list[dict], data: bytes) -> list[dict]:
     Subagents only: a `guardian_review` rollout records the same field, but
     its own reviews are written BEFORE that ordinal, so cutting there would
     drop every request it made.
+
+    A fork the user made (`forked_from_id`) copies the parent's rollout in the
+    same way but records no ordinal. Codex ids are UUIDv7, so a copied turn's
+    `turn_id` is older than the fork's own thread id: the copy ends at the
+    last record that carries one.
     """
     if not lines or lines[0].get("type") != "session_meta":
         return lines
     meta = lines[0].get("payload", {})
+    if meta.get("thread_source") == "user" and meta.get("forked_from_id"):
+        born = _uuid7_ms(meta.get("id"))
+        last = 0
+        for i, line in enumerate(lines):
+            payload = line.get("payload")
+            turn = _uuid7_ms(payload.get("turn_id")) if isinstance(payload, dict) else None
+            if born is not None and turn is not None and turn < born:
+                last = i
+        return [lines[0], *lines[last + 1 :]]
     if meta.get("thread_source") != "subagent":
         return lines
     start = meta.get("subagent_history_start_ordinal")
