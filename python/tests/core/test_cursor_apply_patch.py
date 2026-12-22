@@ -73,3 +73,16 @@ def test_apply_patch_edit_reaches_the_map_with_its_file():
         doc = builder.build_map_from_spans(spans, session_id="local:cursor:agent-1", agent_tool="cursor")
         edit = next(e for e in doc["events"] if e["kind"] == "edit")
         assert edit.get("targets")
+
+
+def test_apply_patch_names_every_file_it_edits():
+    # The builder's json.loads keeps only the last repeated "file_path" key, so the
+    # map must still read each file and its change from the patch headers.
+    patch = PATCH.replace("*** End Patch", "*** Add File: /w/repo/src/new.py\n+b = 1\n*** End Patch")
+    for spans in (_transcript_spans(patch), _store_spans(patch)):
+        span = _edit(spans)
+        inp = json.loads(span.attributes["input.value"])
+        assert builder.file_ops(span.attributes["tool.name"], inp, None) == {
+            "/w/repo/src/app.py": "modify",
+            "/w/repo/src/new.py": "create",
+        }

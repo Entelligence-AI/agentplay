@@ -1566,7 +1566,8 @@ def file_ops(tool: str, inp: dict[str, Any], cwd: str | None) -> dict[str, str]:
         return os.path.normpath(p if _isabs(p) or not cwd else os.path.join(cwd, p))
 
     ops: dict[str, str] = {}
-    if tool == "apply_patch":
+    # Cursor's ApplyPatch reaches here as an Edit that carries the raw patch.
+    if tool == "apply_patch" or (tool in EDIT_TOOLS and isinstance(inp.get("patch"), str)):
         patch = str(inp.get("input") or inp.get("patch") or "")
         for kind, path in re.findall(r"^\*\*\* (Add|Delete|Update) File: (.+)$", patch, re.M):
             ops[_abs(path.strip())] = {"Add": "create", "Delete": "delete", "Update": "modify"}[
