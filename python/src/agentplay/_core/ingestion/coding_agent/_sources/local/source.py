@@ -1886,10 +1886,6 @@ class LocalSource:
             # never a real transcript, so never tallied at all (counting it as
             # "empty_or_unreadable" would report a phantom file).
             return None
-        size = jsonl_file.stat().st_size
-        if size == 0:
-            self._record_discovery("claude-code", "empty_or_unreadable")
-            return None
         # `<slug>/<session>/subagents/agent-*.jsonl` are component pieces of
         # the parent session, not sessions of their own — `get_spans_by_session`
         # folds them into the parent (`_with_claude_code_subagents`), so
@@ -1913,6 +1909,15 @@ class LocalSource:
             relative_parts = ()
         if "subagents" in relative_parts:
             self._record_discovery("claude-code", "subagent_component")
+            return None
+        if len(relative_parts) > 2:
+            # A session is `<slug>/<session>.jsonl`. A `.jsonl` deeper in a project
+            # folder (a plugin's own log) is not one, so it is neither read nor a skip.
+            logger.debug("not a session transcript: %s", jsonl_file)
+            return None
+        size = jsonl_file.stat().st_size
+        if size == 0:
+            self._record_discovery("claude-code", "empty_or_unreadable")
             return None
 
         try:

@@ -207,3 +207,19 @@ def test_unhashable_record_type_does_not_break_discovery(tmp_path: Path, caplog)
         source.discover_sessions()
 
     assert source.discovery_stats()["claude-code"]["skipped"] == {"detection_failed": 1}
+
+
+@pytest.mark.parametrize("log", [_jsonl([{"ts": 1, "event": "x"}]), b""], ids=["log", "empty-log"])
+def test_claude_plugin_log_in_a_project_folder_is_not_a_session(tmp_path: Path, caplog, log: bytes) -> None:
+    # Claude Code keeps a session at `<slug>/<session>.jsonl`; a plugin may keep
+    # its own `.jsonl` log in a folder below it.
+    home, slug = _claude_home(tmp_path)
+    (slug / "some-plugin").mkdir()
+    (slug / "some-plugin" / "log.jsonl").write_bytes(log)
+    source = LocalSource(claude_code_homes=[home], codex_homes=[])
+
+    with caplog.at_level(logging.DEBUG):
+        assert source.discover_sessions() == []
+
+    assert _warnings(caplog) == []
+    assert "claude-code" not in source.discovery_stats()  # nothing to report, not even a skip
