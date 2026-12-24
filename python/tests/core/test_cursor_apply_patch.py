@@ -86,3 +86,12 @@ def test_apply_patch_names_every_file_it_edits():
             "/w/repo/src/app.py": "modify",
             "/w/repo/src/new.py": "create",
         }
+
+
+def test_apply_patch_move_marks_both_sides_of_the_rename():
+    patch = "*** Begin Patch\n*** Update File: /w/repo/src/old.py\n*** Move to: /w/repo/src/new.py\n@@\n-a\n+b\n*** End Patch"
+    want = {"/w/repo/src/old.py": "rename-from", "/w/repo/src/new.py": "rename-to"}
+    for spans in (_transcript_spans(patch), _store_spans(patch)):
+        span = _edit(spans)
+        assert builder.file_ops(span.attributes["tool.name"], json.loads(span.attributes["input.value"]), None) == want
+    assert builder.file_ops("apply_patch", {"input": patch}, None) == want
