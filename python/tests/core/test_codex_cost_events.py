@@ -563,6 +563,34 @@ def test_native_ledger_survives_legacy_reset_and_attaches_delayed_turn():
     ]
 
 
+def test_usage_from_before_a_resumed_native_ledger_is_kept():
+    # an older codex wrote only token_count lines. a newer one resumed the thread and
+    # started a native ledger at zero, each record just before its token_count twin.
+    spans, turns = _parse(
+        _line("session_meta", {"id": "native-thread"}),
+        _native_context("turn-1", second=0),
+        _user("first"),
+        _event(_usage(1000, 400, 200), _usage(1000, 400, 200), 1),
+        _native_context("turn-2", second=2),
+        _user("second"),
+        _native_record("response-2", "turn-2", (500, 100, 50), (500, 100, 50), second=3),
+        _event(_usage(500, 100, 50), _usage(1500, 500, 250), 3),
+    )
+    events = [event for turn in turns for event in turn.attributes["llm.cost_events"]]
+    assert [event["usage_basis"] for event in events] == ["last_token_usage", "token_usage_record"]
+    assert build_session_metrics(spans)["model_usage"] == [
+        dict(
+            model="gpt-5",
+            requests=2,
+            input_tokens=1000,
+            cache_read_tokens=500,
+            cache_write_5m_tokens=0,
+            cache_write_1h_tokens=0,
+            output_tokens=250,
+        )
+    ]
+
+
 def test_native_duplicate_response_is_emitted_once():
     record = _native_record("response-1", "turn-1", (1000, 400, 200), (1000, 400, 200))
     _, (turn,) = _parse(
