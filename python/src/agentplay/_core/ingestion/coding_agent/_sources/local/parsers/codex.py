@@ -682,6 +682,9 @@ def _group_into_turns(lines: list[dict]) -> tuple[list[dict], bool]:
         native_events = None
     pending_native_events: dict[str, list[dict]] = {}
     emitted_native: set[str] = set()
+    # a thread resumed in a newer codex starts its native ledger partway, at zero.
+    # the token_count lines before it are the only record of that earlier usage.
+    native_started = False
     native_source_records = {
         source_attrs(line)["source.content_hash"]: line
         for line in lines
@@ -784,6 +787,7 @@ def _group_into_turns(lines: list[dict]) -> tuple[list[dict], bool]:
             }
 
         elif line_type == "token_usage_record" and native_events is not None:
+            native_started = True
             event = native_events.get(source_attrs(line)["source.content_hash"])
             if event is not None and event["message_id"] not in emitted_native:
                 emitted_native.add(event["message_id"])
@@ -807,7 +811,7 @@ def _group_into_turns(lines: list[dict]) -> tuple[list[dict], bool]:
                     "_native_turn_id": active_native_turn_id,
                 }
             elif evt_type == "token_count" and current_turn:
-                if native_events is not None:
+                if native_started:
                     continue
                 info = payload.get("info") or {}
                 cum = info.get("total_token_usage") or {}
