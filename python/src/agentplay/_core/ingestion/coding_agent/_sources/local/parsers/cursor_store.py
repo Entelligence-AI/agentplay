@@ -81,6 +81,7 @@ from agentplay._core.ingestion.coding_agent._sources._jsonl_utils import (
     SOURCE_KIND_SQLITE,
     SOURCE_ROW_CURSOR_KEY,
 )
+from agentplay._core.ingestion.coding_agent._sources.local.parsers.codex import _apply_patch_input
 from agentplay._core.ingestion.coding_agent.produced import (
     creation_command_attributes,
     creation_output_attributes,
@@ -622,6 +623,12 @@ def _build_tool_span(
             if body and len(body) > len(skill_bodies.get(canonical, "")):
                 skill_bodies[canonical] = body
     input_value = args if isinstance(args, str) else json.dumps(args)
+    # ApplyPatch args are the raw patch: name its files first, as Codex does.
+    span_input = (
+        _apply_patch_input(input_value)
+        if raw_name == "ApplyPatch" and isinstance(args, str)
+        else input_value
+    )
 
     output_value = ""
     is_error = False
@@ -664,7 +671,7 @@ def _build_tool_span(
                 input_value,
                 successful=result is not None and not is_error,
             ),
-            "input.value": input_value[:_TRUNCATE],
+            "input.value": span_input[:_TRUNCATE],
             **command_attrs,
             **creation_output_attributes(
                 output_value,

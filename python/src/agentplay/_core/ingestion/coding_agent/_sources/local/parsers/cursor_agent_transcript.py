@@ -41,6 +41,7 @@ from agentplay._core.ingestion.coding_agent._sources._jsonl_utils import (
     source_attrs,
 )
 from agentplay._core.ingestion.coding_agent._sources.local.parsers.base import AgentType
+from agentplay._core.ingestion.coding_agent._sources.local.parsers.codex import _apply_patch_input
 
 # Reuse the Cursor tool-name aliases + file-path arg normalization from the
 # sibling store.db parser: both Cursor surfaces emit the same non-canonical
@@ -209,6 +210,9 @@ def parse_cursor_agent_transcript(
                 input_str = (
                     json.dumps(tool_input) if isinstance(tool_input, dict) else str(tool_input)
                 )
+                if raw_name == "ApplyPatch" and not isinstance(tool_input, dict):
+                    # The raw patch: name its files first, as Codex does.
+                    input_str = _apply_patch_input(input_str)
                 tool_spans_this_turn.append(
                     SpanData(
                         span_id=f"{trace_id}:tool:{tool_use_id}",

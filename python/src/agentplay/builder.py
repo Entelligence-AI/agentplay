@@ -1566,14 +1566,16 @@ def file_ops(tool: str, inp: dict[str, Any], cwd: str | None) -> dict[str, str]:
         return os.path.normpath(p if _isabs(p) or not cwd else os.path.join(cwd, p))
 
     ops: dict[str, str] = {}
-    if tool == "apply_patch":
+    # Cursor's ApplyPatch reaches here as an Edit that carries the raw patch.
+    if tool == "apply_patch" or (tool in EDIT_TOOLS and isinstance(inp.get("patch"), str)):
         patch = str(inp.get("input") or inp.get("patch") or "")
         for kind, path in re.findall(r"^\*\*\* (Add|Delete|Update) File: (.+)$", patch, re.M):
             ops[_abs(path.strip())] = {"Add": "create", "Delete": "delete", "Update": "modify"}[
                 kind
             ]
-        for path in re.findall(r"^\*\*\* Move to: (.+)$", patch, re.M):
-            ops[_abs(path.strip())] = "rename-to"
+        for src, dst in re.findall(r"^\*\*\* Update File: (.+)\n\*\*\* Move to: (.+)$", patch, re.M):
+            ops[_abs(src.strip())] = "rename-from"
+            ops[_abs(dst.strip())] = "rename-to"
         return ops
     if tool in SHELL_TOOLS:
         cmd = inp.get("command") or inp.get("cmd") or ""
