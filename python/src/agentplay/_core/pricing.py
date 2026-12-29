@@ -509,6 +509,11 @@ _FIREWORKS_DOT_RE = re.compile(r"(?<=\d)p(?=\d)")
 # genuinely dated price.
 _DATE_SUFFIX_RE = re.compile(r"-20\d{6}$")
 
+# Bedrock model ids wrap the first-party id in a region/provider prefix and a
+# ``-v1:0`` version tail (``us.anthropic.claude-opus-4-5-20251101-v1:0``).
+# Candidate-only, so ids the card prices under their Bedrock spelling keep it.
+_BEDROCK_ID_RE = re.compile(r"^(?:(?:us|eu|ap|global)\.)?anthropic\.(?P<model>.+?)-v\d+(?::\d+)?$")
+
 # Cursor UI display labels: a parenthetical mode suffix ("Cursor Grok 4.5
 # (Auto Balanced)") and spaces instead of hyphens. Both are candidates only —
 # adopted solely on an exact card hit, same contract as the path/dot rules.
@@ -533,6 +538,12 @@ def _dot_folded(s: str) -> str:
 def _date_stripped(s: str) -> str:
     """``glm-5.2-20260616`` → ``glm-5.2`` (trailing release-date stamp)."""
     return _DATE_SUFFIX_RE.sub("", s)
+
+
+def _bedrock_unwrapped(s: str) -> str:
+    """``us.anthropic.claude-opus-4-5-20251101-v1:0`` → ``claude-opus-4-5-20251101``."""
+    m = _BEDROCK_ID_RE.match(s)
+    return m.group("model") if m else s
 
 
 def normalize_model_key(model_id: str) -> str:
@@ -566,6 +577,8 @@ def normalize_model_key(model_id: str) -> str:
         canonicalize_family_order(strip_variant_suffix(base)),
         _dot_folded(canonicalize_family_order(strip_variant_suffix(base))),
         _date_stripped(_dot_folded(canonicalize_family_order(strip_variant_suffix(base)))),
+        _bedrock_unwrapped(base),
+        _date_stripped(_bedrock_unwrapped(base)),
         # Cursor display labels and cursor- prefixed SKUs:
         # each is candidate-only — adopted solely on an exact card hit.
         slugged,

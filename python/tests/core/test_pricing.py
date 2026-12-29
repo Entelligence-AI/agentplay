@@ -43,3 +43,17 @@ def test_long_context_tier_matches_the_published_price(model):
     for tokens, (inp, read, out) in ((threshold, PUBLISHED[model][0]), (threshold + 1, PUBLISHED[model][1])):
         cost = sm.estimate_cost_usd(model, 1, 0, tokens - 1, M)
         assert cost == pytest.approx((inp + (tokens - 1) * read + M * out) / M)
+
+
+@pytest.mark.parametrize(
+    ("model", "inp", "out"),
+    [
+        ("us.anthropic.claude-opus-4-5-20251101-v1:0", 5.0, 25.0),
+        ("global.anthropic.claude-opus-4-5-20251101-v1:0", 5.0, 25.0),
+        ("us.anthropic.claude-sonnet-4-20250514-v1:0", 3.0, 15.0),
+        ("us.anthropic.claude-opus-4-1-20250805-v1:0", 15.0, 75.0),
+        ("anthropic.claude-opus-4-6-v1", 5.0, 25.0),
+    ],
+)
+def test_bedrock_model_id_prices_as_its_first_party_model(model, inp, out):
+    assert sm.estimate_cost_usd(model, M, 0, 0, M) == pytest.approx(inp + out)
