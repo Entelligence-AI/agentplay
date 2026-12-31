@@ -473,6 +473,8 @@ def canonicalize_family_order(s: str) -> str:
 # model under the ``global.`` catalog form unless an explicit regional rate
 # exists. Preserve known regional premiums before the legacy global fallback.
 _BEDROCK_REGIONAL_PREFIXES = ("us.anthropic.", "eu.anthropic.", "ap.anthropic.")
+# AWS spells the Asia-Pacific profiles ``apac.``, ``au.`` and ``jp.``; the card prices them under ``ap.``.
+_BEDROCK_APAC_RE = re.compile(r"^(?:apac|au|jp)\.anthropic\.")
 
 
 _BEDROCK_GLOBAL_PREFIX = "global.anthropic."
@@ -486,6 +488,7 @@ def canonicalize_bedrock_region(s: str) -> str:
     prefixed id (``us.anthropic.claude-4.6-sonnet``) would otherwise survive
     the region rewrite un-fixed and miss the card.
     """
+    s = _BEDROCK_APAC_RE.sub("ap.anthropic.", s)
     for prefix in (*_BEDROCK_REGIONAL_PREFIXES, _BEDROCK_GLOBAL_PREFIX):
         if s.startswith(prefix):
             tail = canonicalize_family_order(s[len(prefix) :])
@@ -508,6 +511,13 @@ _FIREWORKS_DOT_RE = re.compile(r"(?<=\d)p(?=\d)")
 # the card exactly BEFORE this strip is ever tried, so it never rewrites a
 # genuinely dated price.
 _DATE_SUFFIX_RE = re.compile(r"-20\d{6}$")
+
+# Bedrock model ids wrap the first-party id in a region/provider prefix and a
+# ``-v1:0`` version tail (``us.anthropic.claude-opus-4-5-20251101-v1:0``).
+# Candidate-only, so ids the card prices under their Bedrock spelling keep it.
+_BEDROCK_ID_RE = re.compile(
+    r"^(?P<profile>(?:(?:us|eu|apac|ap|au|jp|global)\.)?anthropic\.)(?P<model>.+?)(?P<version>-v\d+(?::\d+)?)$"
+)
 
 # Cursor UI display labels: a parenthetical mode suffix ("Cursor Grok 4.5
 # (Auto Balanced)") and spaces instead of hyphens. Both are candidates only —
@@ -533,6 +543,25 @@ def _dot_folded(s: str) -> str:
 def _date_stripped(s: str) -> str:
     """``glm-5.2-20260616`` → ``glm-5.2`` (trailing release-date stamp)."""
     return _DATE_SUFFIX_RE.sub("", s)
+
+
+def _bedrock_profile_kept(s: str) -> str:
+    """``us.anthropic.claude-opus-4-5-20251101-v1:0`` → ``us.anthropic.claude-opus-4-5``."""
+    m = _BEDROCK_ID_RE.match(s)
+    if not m:
+        return s
+    model = m.group("profile") + _date_stripped(m.group("model"))
+    keys = [canonicalize_bedrock_region(k) for k in (model + m.group("version"), model)]
+    for key in sorted(keys, key=lambda k: k.startswith(_BEDROCK_GLOBAL_PREFIX)):
+        if key in MODEL_RATES:
+            return key
+    return s
+
+
+def _bedrock_unwrapped(s: str) -> str:
+    """``us.anthropic.claude-opus-4-5-20251101-v1:0`` → ``claude-opus-4-5-20251101``."""
+    m = _BEDROCK_ID_RE.match(s)
+    return m.group("model") if m else s
 
 
 def normalize_model_key(model_id: str) -> str:
@@ -566,6 +595,9 @@ def normalize_model_key(model_id: str) -> str:
         canonicalize_family_order(strip_variant_suffix(base)),
         _dot_folded(canonicalize_family_order(strip_variant_suffix(base))),
         _date_stripped(_dot_folded(canonicalize_family_order(strip_variant_suffix(base)))),
+        _bedrock_profile_kept(base),
+        _bedrock_unwrapped(base),
+        _date_stripped(_bedrock_unwrapped(base)),
         # Cursor display labels and cursor- prefixed SKUs:
         # each is candidate-only — adopted solely on an exact card hit.
         slugged,
