@@ -57,3 +57,45 @@ def test_long_context_tier_matches_the_published_price(model):
 )
 def test_bedrock_model_id_prices_as_its_first_party_model(model, inp, out):
     assert sm.estimate_cost_usd(model, M, 0, 0, M) == pytest.approx(inp + out)
+
+
+@pytest.mark.parametrize("profile", ["apac", "au", "jp"])
+def test_every_geographic_bedrock_profile_resolves_like_us(profile):
+    model = "anthropic.claude-sonnet-4-5-20250929-v1:0"
+    assert normalize_model_key(f"{profile}.{model}") == normalize_model_key(f"us.{model}")
+
+
+def test_apac_bedrock_profile_is_priced():
+    model = "apac.anthropic.claude-sonnet-4-20250514-v1:0"
+    assert sm.estimate_cost_usd(model, M, 0, 0, M) == pytest.approx(3.0 + 15.0)
+
+
+def test_regional_card_entry_wins_over_the_first_party_price(monkeypatch):
+    monkeypatch.setitem(MODEL_RATES, "us.anthropic.claude-opus-4-5", {"input": 5.5, "output": 27.5})
+    model = "us.anthropic.claude-opus-4-5-20251101-v1:0"
+    assert sm.estimate_cost_usd(model, M, 0, 0, M) == pytest.approx(5.5 + 27.5)
+    assert sm.estimate_cost_usd(model.replace("us.", "global.", 1), M, 0, 0, M) == pytest.approx(5.0 + 25.0)
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "us.anthropic.claude-sonnet-5-v1:0",
+        "apac.anthropic.claude-sonnet-5-v1:0",
+        "au.anthropic.claude-sonnet-5-v1:0",
+        "jp.anthropic.claude-sonnet-5-v1:0",
+    ],
+)
+def test_geographic_bedrock_profile_keeps_the_regional_premium(model):
+    assert sm.estimate_cost_usd(model, M, 0, 0, M) == pytest.approx(2.2 + 11.0)
+
+
+@pytest.mark.parametrize("profile", ["apac", "au", "jp"])
+def test_asia_pacific_bedrock_profiles_use_the_ap_card_row(profile):
+    assert normalize_model_key(f"{profile}.anthropic.claude-sonnet-5-v1:0") == "ap.anthropic.claude-sonnet-5-v1:0"
+
+
+def test_unversioned_regional_row_beats_a_versioned_global_row(monkeypatch):
+    monkeypatch.setitem(MODEL_RATES, "global.anthropic.claude-opus-4-5-v1:0", {"input": 5.0, "output": 25.0})
+    monkeypatch.setitem(MODEL_RATES, "us.anthropic.claude-opus-4-5", {"input": 5.5, "output": 27.5})
+    assert normalize_model_key("us.anthropic.claude-opus-4-5-20251101-v1:0") == "us.anthropic.claude-opus-4-5"
